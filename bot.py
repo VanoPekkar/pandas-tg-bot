@@ -7,10 +7,13 @@ from redis.asyncio import from_url
 from config import BOT_TOKEN, REDIS_URL
 from handlers import common, quiz
 from database.base import engine, Base
+from services.achievement_service import init_achievements
 
 async def on_startup():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    # Initialize achievements in database
+    await init_achievements()
 
 async def main():
     logging.basicConfig(level=logging.INFO)

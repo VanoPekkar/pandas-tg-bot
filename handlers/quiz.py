@@ -2,6 +2,7 @@ from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery
 from services.user_service import get_user_progress, update_user_progress
 from services.curriculum_service import get_lesson_by_index, get_total_lessons
+from services.achievement_service import check_and_award_achievements
 from keyboards.menu import get_quiz_keyboard, get_continue_keyboard
 
 router = Router()
@@ -50,21 +51,23 @@ async def check_answer(callback: CallbackQuery):
     
     if option_index == correct_id:
         await update_user_progress(callback.from_user.id, points=10, next_lesson=True)
-        await callback.message.edit_text(
-            f"✅ <b>Правильно!</b>\n\n{lesson['quiz']['explanation']}\n\n+10 очков",
-            reply_markup=get_continue_keyboard()
-        )
+        response_text = f"✅ <b>Правильно!</b>\n\n{lesson['quiz']['explanation']}\n\n+10 очков"
     else:
-        # For incorrect answer, maybe just show explanation and allow to move on, or retry?
-        # User request: "different amount of points for correct and incorrect".
-        # Let's say 0 points for incorrect but they still move on? Or retry?
-        # Let's allow them to move on but with 0 points.
         await update_user_progress(callback.from_user.id, points=0, next_lesson=True)
-        await callback.message.edit_text(
-            f"❌ <b>Неправильно.</b>\n\n{lesson['quiz']['explanation']}\n\n0 очков",
-            reply_markup=get_continue_keyboard()
-        )
+        response_text = f"❌ <b>Неправильно.</b>\n\n{lesson['quiz']['explanation']}\n\n0 очков"
     
+    # Check for new achievements
+    new_achievements = await check_and_award_achievements(callback.from_user.id)
+    if new_achievements:
+        achievements_text = "\n\n🎉 <b>Новые достижения:</b>\n" + "\n".join(
+            [f"🏅 {a.name} (+{a.points_reward} очков)" for a in new_achievements]
+        )
+        response_text += achievements_text
+    
+    await callback.message.edit_text(
+        response_text,
+        reply_markup=get_continue_keyboard()
+    )
     await callback.answer()
 
 @router.callback_query(F.data == "next_lesson")
