@@ -3,6 +3,8 @@ import logging
 import os
 from aiohttp import web
 from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
 from aiogram.fsm.storage.redis import RedisStorage
 from aiogram.fsm.storage.memory import MemoryStorage
 from redis.asyncio import from_url
@@ -55,7 +57,10 @@ async def main():
         logger.warning(f"Redis connection failed: {e}. Using MemoryStorage")
         storage = MemoryStorage()
     
-    bot = Bot(token=BOT_TOKEN, parse_mode="HTML")
+    bot = Bot(
+        token=BOT_TOKEN,
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML)
+    )
     dp = Dispatcher(storage=storage)
 
     dp.include_router(common.router)
