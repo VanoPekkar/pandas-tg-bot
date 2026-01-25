@@ -4,10 +4,10 @@ from database.base import get_session
 
 # Achievement definitions
 ACHIEVEMENTS = [
-    {"name": "🎯 Первые шаги", "description": "Пройти первый урок", "points_reward": 5, "condition": lambda u: u.current_lesson_index >= 1},
-    {"name": "📚 Начинающий", "description": "Пройти 5 уроков", "points_reward": 15, "condition": lambda u: u.current_lesson_index >= 5},
-    {"name": "🔥 На полпути", "description": "Пройти 10 уроков", "points_reward": 25, "condition": lambda u: u.current_lesson_index >= 10},
-    {"name": "🏆 Мастер Pandas", "description": "Пройти все уроки", "points_reward": 50, "condition": lambda u: u.current_lesson_index >= 20},
+    {"name": "🎯 Первые шаги", "description": "Пройти первый урок", "points_reward": 5, "condition": lambda u: u.get_total_completed_lessons() >= 1},
+    {"name": "📚 Начинающий", "description": "Пройти 5 уроков", "points_reward": 15, "condition": lambda u: u.get_total_completed_lessons() >= 5},
+    {"name": "🔥 На полпути", "description": "Пройти 15 уроков", "points_reward": 25, "condition": lambda u: u.get_total_completed_lessons() >= 15},
+    {"name": "🏆 Мастер Pandas", "description": "Пройти все 34 урока", "points_reward": 50, "condition": lambda u: u.get_total_completed_lessons() >= 34},
     {"name": "💯 Отличник", "description": "Набрать 100 очков", "points_reward": 10, "condition": lambda u: u.points >= 100},
     {"name": "🌟 Эксперт", "description": "Набрать 300 очков", "points_reward": 30, "condition": lambda u: u.points >= 300},
 ]

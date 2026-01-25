@@ -3,8 +3,7 @@ from aiogram.filters import Command
 from aiogram.types import Message
 from keyboards.menu import get_main_menu
 from services.user_service import get_or_create_user, get_user_progress, get_leaderboard
-from services.achievement_service import get_user_achievements
-from services.curriculum_service import get_total_lessons
+from services.curriculum_service import get_total_lessons, get_all_modules
 
 router = Router()
 
@@ -27,21 +26,31 @@ async def show_profile(message: Message):
     user = await get_user_progress(message.from_user.id)
     if user:
         total_lessons = get_total_lessons()
-        progress_percent = int((user.current_lesson_index / total_lessons) * 100) if total_lessons > 0 else 0
+        completed = user.get_total_completed_lessons() if user.module_progress else 0
+        progress_percent = int((completed / total_lessons) * 100) if total_lessons > 0 else 0
+        
+        # Build per-module progress
+        modules = get_all_modules()
+        module_progress = user.module_progress or {}
+        
+        modules_text = "\n\n📊 <b>Прогресс по модулям:</b>\n"
+        for idx, title, lesson_count in modules:
+            done = module_progress.get(str(idx), 0)
+            status = "✅" if done >= lesson_count else f"{done}/{lesson_count}"
+            modules_text += f"• {title}: {status}\n"
         
         # Get user achievements
-        achievements = await get_user_achievements(message.from_user.id)
         achievements_text = ""
-        if achievements:
-            achievements_text = "\n\n🎖 <b>Достижения:</b>\n" + "\n".join(
-                [f"• {a.achievement.name}" for a in achievements]
+        if user.achievements:
+            achievements_text = "\n🎖 <b>Достижения:</b>\n" + "\n".join(
+                [f"• {a.achievement.name}" for a in user.achievements]
             )
         
         await message.answer(
             f"👤 <b>Профиль:</b> {user.full_name}\n"
             f"🏆 <b>Очки:</b> {user.points}\n"
-            f"📚 <b>Прогресс:</b> {user.current_lesson_index}/{total_lessons} ({progress_percent}%)\n"
-            f"📖 <b>Модуль:</b> {user.current_module_index + 1}"
+            f"📚 <b>Общий прогресс:</b> {completed}/{total_lessons} ({progress_percent}%)"
+            f"{modules_text}"
             f"{achievements_text}"
         )
     else:
